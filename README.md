@@ -1,6 +1,6 @@
 # RoboStream: Realtime Robot Telemetry Lakehouse
 
-A realtime data platform that streams live telemetry from a walking robot (15 servos, IMU, battery) into a medallion lakehouse, with data quality checks, fall detection and servo health monitoring.
+A realtime data platform for a live walking robot. Every frame the robot's control runtime produces (15 joints, servo temperatures and currents, IMU orientation, odometry, fall state) is captured at the edge, streamed through MQTT and Kafka, and modelled into a Bronze, Silver and Gold lakehouse with data quality checks and live alerts.
 
 The pipeline runs locally with Docker and is built to move to Azure (Event Hubs, Databricks, Microsoft Fabric) with config changes only.
 
@@ -8,53 +8,48 @@ The pipeline runs locally with Docker and is built to move to Azure (Event Hubs,
 
 ```mermaid
 flowchart LR
-    R[Robot or simulator<br/>10 events/sec] -->|MQTT| M[Mosquitto]
-    M --> B[MQTT to Kafka bridge]
-    B -->|key = device_id| K[(Kafka<br/>robot.telemetry.raw)]
+    R["robotctl monitor --json<br/>(robot or simulator)"] --> E["Edge publisher<br/>envelope + store and forward"]
+    E -->|MQTT| M[Mosquitto]
+    M --> B[Bridge]
+    B -->|key = device_id| K[("Kafka<br/>robot.telemetry.raw")]
     K --> S[Spark Structured Streaming]
-    S --> BR[(Bronze<br/>raw events)]
-    S --> SI[(Silver<br/>typed, deduped,<br/>quality flagged)]
-    S --> SV[(Silver<br/>servo readings)]
-    S --> G1[(Gold<br/>1 min device health)]
-    S --> G2[(Gold<br/>fall and overheat alerts)]
+    S --> BR[("Bronze<br/>envelopes")]
+    S --> N{{"Normalizer<br/>native to canonical"}}
+    N --> SI[("Silver<br/>robot_state")]
+    N --> SV[("Silver<br/>servo_readings")]
+    SI --> G1[("Gold<br/>device_health_1m")]
+    SI --> G2[("Gold<br/>alerts")]
 ```
 
-| Layer | Table | What it holds |
+### Design choices
+
+* **The simulator speaks the robot's own format.** It emits the exact JSON-RPC `robot.state` lines that the robot's runtime prints with `robotctl monitor --json`, so switching from simulated to real data changes one command and nothing downstream.
+* **Envelope at the edge.** The robot's frames have no device id and no wall clock time, so the edge publisher adds both, plus a sequence number to detect loss on the edge.
+* **Store and forward.** If the broker is unreachable the edge publisher spools to disk and replays in order on reconnect. Nothing is lost when WiFi drops; replayed events are flagged as late.
+* **Device format stops at Silver.** Only `streaming/normalize.py` knows the native format. A firmware change touches one file.
+* **Natural key deduplication.** Repeated frames carry the same robot clock, so duplicates are removed on `(device_id, robot_t_ns)` instead of trusting transport ids.
+* **Bronze never drops data.** Even malformed lines are kept, so any bug can be fixed by replaying.
+
+Details: [docs/DATA_CONTRACT.md](docs/DATA_CONTRACT.md) and [docs/ROADMAP.md](docs/ROADMAP.md).
+
+## Tables
+
+| Layer | Table | Grain |
 |---|---|---|
-| Bronze | `bronze/telemetry` | Every message exactly as received, plus Kafka partition, offset and ingest time |
-| Silver | `silver/telemetry_events` | Parsed and typed events, deduplicated by `event_id`, with a `dq_issues` array and `is_valid` flag |
-| Silver | `silver/servo_readings` | One row per servo per event, out of range readings removed |
-| Gold | `gold/device_health_1m` | 1 minute windows: event count, average tilt, max servo temperature, battery, walking and fallen counts |
-| Gold | `gold/alerts` | `FALL_DETECTED` (roll beyond 45°) and `SERVO_OVERHEAT` (above 70 °C) |
+| Bronze | `bronze/envelopes` | every message as received, plus Kafka partition, offset and ingest time |
+| Silver | `silver/robot_state` | one row per frame: orientation, commands, odometry, loop health, power, quality flags |
+| Silver | `silver/servo_readings` | one row per joint per frame: position, target, tracking error, current, load, temperature |
+| Gold | `gold/device_health_1m` | one row per device per minute |
+| Gold | `gold/alerts` | one row per device, alert type and minute, with first seen, last seen and peak value |
 
-## Event schema
+### Alerts
 
-```json
-{
-  "schema_version": "1.0",
-  "event_id": "3f6c...",
-  "device_id": "duck-01",
-  "session_id": "a91e...",
-  "seq": 1842,
-  "event_ts": "2026-12-06T08:15:30.120+00:00",
-  "state": "walking",
-  "battery": {"pct": 87.4, "voltage_v": 8.17},
-  "imu": {"roll_deg": 3.1, "pitch_deg": 2.2, "yaw_rate_dps": 0.4, "accel_x": 0.31, "accel_y": -0.02, "accel_z": 9.79},
-  "servos": [{"id": 1, "joint": "l_hip_yaw", "angle_deg": 2.4, "load_pct": 21.5, "temp_c": 38.2}]
-}
-```
-
-## Data quality handling
-
-The simulator injects the same problems real hardware produces, and the pipeline handles each one:
-
-| Problem | How it is handled |
+| Alert | Rule |
 |---|---|
-| IMU dropout (null roll) | Flagged `imu_dropout`, kept in Silver, excluded from Gold |
-| Impossible sensor value (999 °C) | Flagged `servo_temp_out_of_range`, removed from servo readings |
-| Late arriving events | Flagged `late_arrival`, handled by a 1 minute event time watermark |
-| Duplicate delivery (MQTT QoS 1 retries) | Deduplicated on `event_id` within the watermark |
-| Malformed payloads | Always landed in Bronze, so nothing is lost and it can be replayed |
+| `FALL_DETECTED` | the runtime's own `safety.fallen` flag |
+| `TILT_WARNING` | trunk roll or pitch beyond 45° while still standing |
+| `SERVO_OVERHEAT` | any servo above 65 °C |
+| `LOW_VOLTAGE` | supply below 7.0 V, the runtime's own default threshold |
 
 ## Quickstart
 
@@ -64,9 +59,9 @@ Requirements: Docker Desktop.
 docker compose up -d --build
 ```
 
-This starts the simulator, Mosquitto, the bridge, Kafka and the Spark streaming job. The first start downloads the Spark packages, so give it a minute or two.
+This starts the simulated robot with its edge publisher, Mosquitto, the bridge, Kafka and the Spark streaming job. The first start downloads the Spark packages, so give it a couple of minutes.
 
-Check what has landed in the lake:
+See what has landed in the lake:
 
 ```bash
 docker compose run --rm inspect
@@ -75,14 +70,19 @@ docker compose run --rm inspect
 Watch the raw stream:
 
 ```bash
-docker compose logs -f bridge
-docker compose exec kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic robot.telemetry.raw --max-messages 3
+docker compose exec kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic robot.telemetry.raw --max-messages 2
 ```
 
-Run the simulator on its own, without Docker:
+Try the edge path without Docker:
 
 ```bash
-python simulator/duck_simulator.py --count 5
+python simulator/duck_simulator.py --count 3 --no-realtime | python edge/edge_publisher.py
+```
+
+Run the tests:
+
+```bash
+pip install pytest && pytest -q
 ```
 
 Stop everything:
@@ -91,22 +91,37 @@ Stop everything:
 docker compose down
 ```
 
+### Connecting the real robot
+
+Stop the simulator and run the same edge publisher on the robot (or pipe it over SSH):
+
+```bash
+docker compose stop duck-sim
+robotctl monitor --json | python edge_publisher.py --sink mqtt --mqtt-host <laptop-ip> --device-id duck-01
+```
+
 ## Project layout
 
 ```
-simulator/   telemetry generator (stdout or MQTT)
+simulator/   WonderDuck robot.state simulator (same format as robotctl monitor --json)
+edge/        edge publisher: envelope, MQTT, store and forward
 bridge/      MQTT to Kafka / Azure Event Hubs forwarder
-streaming/   Spark Structured Streaming job and lake inspection tool
-config/      Mosquitto broker config
+streaming/   normalizer, Spark Structured Streaming job, lake inspection tool
+tests/       contract tests for the simulator and the edge envelope
+docs/        data contract and roadmap
 ```
 
 ## Roadmap
 
-- [x] Phase 1: local streaming pipeline with simulated telemetry
-- [ ] Phase 2: Azure Event Hubs ingestion and Databricks (Delta Live Tables, Unity Catalog)
-- [ ] Phase 3: realtime dashboard in Microsoft Fabric Real-Time Intelligence
-- [ ] Phase 4: live robot connected end to end
-- [ ] Phase 5: anomaly detection on servo health and gait
+- [x] Phase 1: local pipeline on the robot's native telemetry format
+- [ ] Phase 2: Azure Event Hubs, Databricks with Unity Catalog, Fabric realtime dashboard and alerts
+- [ ] Phase 3: live robot connected end to end
+- [ ] Phase 4: servo health trends, gait metrics, walk sessions
+- [ ] Phase 5: sim to real drift analysis, anomaly detection, natural language Q&A over Gold
+
+## Acknowledgements
+
+The native telemetry format comes from Hiwonder's open source WonderDuck runtime ([Hiwonder/wonderduck](https://github.com/Hiwonder/wonderduck), Apache-2.0). RoboStream contains no code from it.
 
 ## License
 

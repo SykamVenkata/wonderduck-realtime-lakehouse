@@ -1,4 +1,5 @@
-# RoboStream local stack: simulator -> MQTT -> bridge -> Kafka -> Spark Structured Streaming -> Delta Lake
+# RoboStream local stack:
+# simulated robot (robotctl monitor format) -> edge publisher -> MQTT -> bridge -> Kafka -> Spark Structured Streaming -> Delta Lake
 services:
   mosquitto:
     image: eclipse-mosquitto:2
@@ -31,13 +32,20 @@ services:
       timeout: 10s
       retries: 10
 
-  simulator:
-    build: ./simulator
+  # Simulated WonderDuck. When the real robot is live, stop this service and run on the robot:
+  #   robotctl monitor --json | python edge_publisher.py --sink mqtt --mqtt-host <laptop-ip>
+  duck-sim:
+    build:
+      context: .
+      dockerfile: edge/Dockerfile
     depends_on: [mosquitto]
     environment:
       MQTT_HOST: mosquitto
       DEVICE_ID: duck-01
       SIM_HZ: "10"
+      EDGE_SPOOL: /spool/robostream-spool.jsonl
+    volumes:
+      - ./data/spool:/spool
     restart: unless-stopped
 
   bridge:
@@ -71,6 +79,7 @@ services:
       /opt/spark/bin/spark-submit
       --conf spark.jars.ivy=/tmp/.ivy2
       --packages io.delta:delta-spark_2.12:3.2.0,org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.3
+      --py-files /app/normalize.py
       /app/telemetry_stream.py
     restart: unless-stopped
 
