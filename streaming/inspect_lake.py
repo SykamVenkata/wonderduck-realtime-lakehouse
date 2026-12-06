@@ -6,8 +6,8 @@ from pyspark.sql import SparkSession
 
 LAKE = os.getenv("LAKE_PATH", "/data/lake")
 TABLES = [
-    "bronze/telemetry",
-    "silver/telemetry_events",
+    "bronze/envelopes",
+    "silver/robot_state",
     "silver/servo_readings",
     "gold/device_health_1m",
     "gold/alerts",
