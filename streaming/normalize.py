@@ -144,7 +144,7 @@ def to_robot_state(env: DataFrame) -> DataFrame:
         p["loop"]["missed"].alias("loop_missed_total"),
         F.array_min(p["servo_status"]["voltage"]).alias("supply_voltage_v"),
         F.array_max(valid_temps).alias("max_servo_temp_c"),
-        F.aggregate(p["currents_ma"], F.lit(0.0), lambda acc, c: acc + c).alias("total_current_ma"),
+        F.round(F.aggregate(p["currents_ma"], F.lit(0.0), lambda acc, c: acc + c), 1).alias("total_current_ma"),
         F.size(p["joints"]).alias("joint_count"),
         F.array_max(p["servo_status"]["temperature"]).alias("_raw_max_temp"),
         F.col("payload_raw").isNotNull().alias("_unparsed_line"),
