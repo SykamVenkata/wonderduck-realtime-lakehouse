@@ -1,0 +1,7 @@
+# Normalize line endings: LF in the repo and in containers, CRLF only for Windows scripts
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.png binary
+*.jpg binary
+*.gif binary
+*.mp4 binary

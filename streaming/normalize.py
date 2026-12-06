@@ -8,12 +8,26 @@ Native source: Hiwonder/wonderduck, duck-ipc-proto RobotState (sent by
 `robotctl monitor --json` as a JSON-RPC 2.0 "robot.state" notification).
 """
 
-from pyspark.sql import Column, DataFrame, functions as F, types as T
+from pyspark.sql import Column, DataFrame
+from pyspark.sql import functions as F
+from pyspark.sql import types as T
 
 JOINT_NAMES = [
-    "left_hip_yaw", "left_hip_roll", "left_hip_pitch", "left_knee", "left_ankle",
-    "neck_pitch", "head_pitch", "head_yaw", "head_roll", "mouth",
-    "right_hip_yaw", "right_hip_roll", "right_hip_pitch", "right_knee", "right_ankle",
+    "left_hip_yaw",
+    "left_hip_roll",
+    "left_hip_pitch",
+    "left_knee",
+    "left_ankle",
+    "neck_pitch",
+    "head_pitch",
+    "head_yaw",
+    "head_roll",
+    "mouth",
+    "right_hip_yaw",
+    "right_hip_roll",
+    "right_hip_pitch",
+    "right_knee",
+    "right_ankle",
 ]
 NUM_JOINTS = len(JOINT_NAMES)
 
@@ -23,64 +37,100 @@ MAX_VALID_TEMP_C = 150.0
 LATE_ARRIVAL_SECONDS = 5
 
 # ---------------------------------------------------------------- native schemas
-servo_status_schema = T.StructType([
-    T.StructField("raw", T.IntegerType()),
-    T.StructField("load_percent", T.DoubleType()),
-    T.StructField("voltage", T.DoubleType()),
-    T.StructField("temperature", T.DoubleType()),
-    T.StructField("packet_status", T.IntegerType()),
-    T.StructField("register_status", T.IntegerType()),
-    T.StructField("moving", T.BooleanType()),
-])
+servo_status_schema = T.StructType(
+    [
+        T.StructField("raw", T.IntegerType()),
+        T.StructField("load_percent", T.DoubleType()),
+        T.StructField("voltage", T.DoubleType()),
+        T.StructField("temperature", T.DoubleType()),
+        T.StructField("packet_status", T.IntegerType()),
+        T.StructField("register_status", T.IntegerType()),
+        T.StructField("moving", T.BooleanType()),
+    ]
+)
 
-robot_state_schema = T.StructType([
-    T.StructField("t", T.DoubleType()),
-    T.StructField("t_ns", T.LongType()),
-    T.StructField("move", T.StructType([
-        T.StructField("requested", T.ArrayType(T.DoubleType())),
-        T.StructField("applied", T.ArrayType(T.DoubleType())),
-        T.StructField("limited_by", T.ArrayType(T.StringType())),
-    ])),
-    T.StructField("head", T.ArrayType(T.DoubleType())),
-    T.StructField("policy", T.StringType()),
-    T.StructField("safety", T.StructType([
-        T.StructField("fallen", T.BooleanType()),
-        T.StructField("limp", T.BooleanType()),
-        T.StructField("gravity", T.ArrayType(T.DoubleType())),
-        T.StructField("gain", T.IntegerType()),
-    ])),
-    T.StructField("loop", T.StructType([
-        T.StructField("hz", T.DoubleType()),
-        T.StructField("missed", T.LongType()),
-    ])),
-    T.StructField("joints", T.ArrayType(T.DoubleType())),
-    T.StructField("targets", T.ArrayType(T.DoubleType())),
-    T.StructField("velocities", T.ArrayType(T.DoubleType())),
-    T.StructField("currents_ma", T.ArrayType(T.DoubleType())),
-    T.StructField("servo_status", T.ArrayType(servo_status_schema)),
-    T.StructField("odom", T.StructType([
-        T.StructField("position", T.ArrayType(T.DoubleType())),
-        T.StructField("yaw", T.DoubleType()),
-    ])),
-    T.StructField("imu", T.StructType([
-        T.StructField("gyro", T.ArrayType(T.DoubleType())),
-        T.StructField("quat", T.ArrayType(T.DoubleType())),
-    ])),
-])
+robot_state_schema = T.StructType(
+    [
+        T.StructField("t", T.DoubleType()),
+        T.StructField("t_ns", T.LongType()),
+        T.StructField(
+            "move",
+            T.StructType(
+                [
+                    T.StructField("requested", T.ArrayType(T.DoubleType())),
+                    T.StructField("applied", T.ArrayType(T.DoubleType())),
+                    T.StructField("limited_by", T.ArrayType(T.StringType())),
+                ]
+            ),
+        ),
+        T.StructField("head", T.ArrayType(T.DoubleType())),
+        T.StructField("policy", T.StringType()),
+        T.StructField(
+            "safety",
+            T.StructType(
+                [
+                    T.StructField("fallen", T.BooleanType()),
+                    T.StructField("limp", T.BooleanType()),
+                    T.StructField("gravity", T.ArrayType(T.DoubleType())),
+                    T.StructField("gain", T.IntegerType()),
+                ]
+            ),
+        ),
+        T.StructField(
+            "loop",
+            T.StructType(
+                [
+                    T.StructField("hz", T.DoubleType()),
+                    T.StructField("missed", T.LongType()),
+                ]
+            ),
+        ),
+        T.StructField("joints", T.ArrayType(T.DoubleType())),
+        T.StructField("targets", T.ArrayType(T.DoubleType())),
+        T.StructField("velocities", T.ArrayType(T.DoubleType())),
+        T.StructField("currents_ma", T.ArrayType(T.DoubleType())),
+        T.StructField("servo_status", T.ArrayType(servo_status_schema)),
+        T.StructField(
+            "odom",
+            T.StructType(
+                [
+                    T.StructField("position", T.ArrayType(T.DoubleType())),
+                    T.StructField("yaw", T.DoubleType()),
+                ]
+            ),
+        ),
+        T.StructField(
+            "imu",
+            T.StructType(
+                [
+                    T.StructField("gyro", T.ArrayType(T.DoubleType())),
+                    T.StructField("quat", T.ArrayType(T.DoubleType())),
+                ]
+            ),
+        ),
+    ]
+)
 
-envelope_schema = T.StructType([
-    T.StructField("envelope_version", T.StringType()),
-    T.StructField("device_id", T.StringType()),
-    T.StructField("seq", T.LongType()),
-    T.StructField("captured_at", T.StringType()),
-    T.StructField("source", T.StringType()),
-    T.StructField("payload", T.StructType([
-        T.StructField("jsonrpc", T.StringType()),
-        T.StructField("method", T.StringType()),
-        T.StructField("params", robot_state_schema),
-    ])),
-    T.StructField("payload_raw", T.StringType()),
-])
+envelope_schema = T.StructType(
+    [
+        T.StructField("envelope_version", T.StringType()),
+        T.StructField("device_id", T.StringType()),
+        T.StructField("seq", T.LongType()),
+        T.StructField("captured_at", T.StringType()),
+        T.StructField("source", T.StringType()),
+        T.StructField(
+            "payload",
+            T.StructType(
+                [
+                    T.StructField("jsonrpc", T.StringType()),
+                    T.StructField("method", T.StringType()),
+                    T.StructField("params", robot_state_schema),
+                ]
+            ),
+        ),
+        T.StructField("payload_raw", T.StringType()),
+    ]
+)
 
 
 # ---------------------------------------------------------------- helpers
@@ -124,7 +174,11 @@ def to_robot_state(env: DataFrame) -> DataFrame:
     p = F.col("payload.params")
     valid_temps = F.filter(p["servo_status"]["temperature"], lambda t: t < MAX_VALID_TEMP_C)
     df = env.select(
-        "device_id", "seq", "captured_at", "source", "envelope_version",
+        "device_id",
+        "seq",
+        "captured_at",
+        "source",
+        "envelope_version",
         F.col("payload.method").alias("method"),
         p["t"].alias("robot_t_s"),
         p["t_ns"].alias("robot_t_ns"),
@@ -148,17 +202,22 @@ def to_robot_state(env: DataFrame) -> DataFrame:
         F.size(p["joints"]).alias("joint_count"),
         F.array_max(p["servo_status"]["temperature"]).alias("_raw_max_temp"),
         F.col("payload_raw").isNotNull().alias("_unparsed_line"),
-        "kafka_ts", "ingest_ts",
+        "kafka_ts",
+        "ingest_ts",
     )
-    dq = F.array_compact(F.array(
-        F.when(F.col("_unparsed_line") | F.col("robot_t_ns").isNull(), F.lit("unparseable")),
-        F.when(F.col("method") != "robot.state", F.lit("unexpected_method")),
-        F.when(F.col("roll_deg").isNull(), F.lit("imu_missing")),
-        F.when(F.col("_raw_max_temp") >= MAX_VALID_TEMP_C, F.lit("servo_temp_out_of_range")),
-        F.when(F.col("joint_count") != NUM_JOINTS, F.lit("joint_count_mismatch")),
-        F.when(F.col("kafka_ts").cast("double") - F.col("captured_at").cast("double") > LATE_ARRIVAL_SECONDS,
-               F.lit("late_arrival")),
-    ))
+    dq = F.array_compact(
+        F.array(
+            F.when(F.col("_unparsed_line") | F.col("robot_t_ns").isNull(), F.lit("unparseable")),
+            F.when(F.col("method") != "robot.state", F.lit("unexpected_method")),
+            F.when(F.col("roll_deg").isNull(), F.lit("imu_missing")),
+            F.when(F.col("_raw_max_temp") >= MAX_VALID_TEMP_C, F.lit("servo_temp_out_of_range")),
+            F.when(F.col("joint_count") != NUM_JOINTS, F.lit("joint_count_mismatch")),
+            F.when(
+                F.col("kafka_ts").cast("double") - F.col("captured_at").cast("double") > LATE_ARRIVAL_SECONDS,
+                F.lit("late_arrival"),
+            ),
+        )
+    )
     return (
         df.withColumn("dq_issues", dq)
         # late arrival is informational: the event is still correct, just late
@@ -173,7 +232,7 @@ def to_servo_readings(env: DataFrame) -> DataFrame:
     names = F.array(*[F.lit(n) for n in JOINT_NAMES])
 
     def at(arr, i):
-        return F.element_at(arr, i + 1)   # element_at is 1 based and returns null when missing
+        return F.element_at(arr, i + 1)  # element_at is 1 based and returns null when missing
 
     per_joint = F.transform(
         F.sequence(F.lit(0), F.size(p["joints"]) - 1),
@@ -189,10 +248,11 @@ def to_servo_readings(env: DataFrame) -> DataFrame:
     )
     return (
         env.where(F.size(p["joints"]) > 0)
-        .select("device_id", "captured_at", p["t_ns"].alias("robot_t_ns"),
-                F.explode(per_joint).alias("j"))
+        .select("device_id", "captured_at", p["t_ns"].alias("robot_t_ns"), F.explode(per_joint).alias("j"))
         .select(
-            "device_id", "captured_at", "robot_t_ns",
+            "device_id",
+            "captured_at",
+            "robot_t_ns",
             F.col("j.joint_index").alias("joint_index"),
             F.col("j.joint").alias("joint"),
             F.round("j.position_rad", 4).alias("position_rad"),

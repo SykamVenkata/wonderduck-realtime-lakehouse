@@ -13,7 +13,8 @@ Runs locally with Docker Compose and on Databricks with config changes only.
 
 import os
 
-from pyspark.sql import SparkSession, functions as F
+from pyspark.sql import SparkSession
+from pyspark.sql import functions as F
 
 from normalize import parse_envelopes, to_robot_state, to_servo_readings
 
@@ -24,7 +25,7 @@ CHECKPOINTS = os.getenv("CHECKPOINT_PATH", "/data/checkpoints")
 
 TILT_WARN_DEG = 45.0
 OVERHEAT_C = 65.0
-LOW_VOLTAGE_V = 7.0   # same default as the robot runtime's own low voltage threshold
+LOW_VOLTAGE_V = 7.0  # same default as the robot runtime's own low voltage threshold
 
 
 def spark_session():
@@ -61,7 +62,9 @@ def main():
         .select(
             F.col("key").cast("string").alias("device_key"),
             F.col("value").cast("string").alias("payload"),
-            "topic", "partition", "offset",
+            "topic",
+            "partition",
+            "offset",
             F.col("timestamp").alias("kafka_ts"),
             F.current_timestamp().alias("ingest_ts"),
         )
@@ -72,10 +75,7 @@ def main():
     envelopes = parse_envelopes(bronze).withWatermark("captured_at", "2 minutes")
 
     # A repeated frame has the same robot clock, so (device_id, robot_t_ns) is the natural key.
-    robot_state = (
-        to_robot_state(envelopes)
-        .dropDuplicatesWithinWatermark(["device_id", "robot_t_ns"])
-    )
+    robot_state = to_robot_state(envelopes).dropDuplicatesWithinWatermark(["device_id", "robot_t_ns"])
     write(robot_state, "silver_robot_state", "silver/robot_state")
 
     servo_readings = to_servo_readings(envelopes)
@@ -97,26 +97,41 @@ def main():
             F.round(F.avg("loop_hz"), 2).alias("avg_loop_hz"),
             (F.max("loop_missed_total") - F.min("loop_missed_total")).alias("loop_missed"),
         )
-        .select(F.col("window.start").alias("window_start"), F.col("window.end").alias("window_end"),
-                "device_id", "frames", "walking_frames", "fallen_frames", "max_tilt_deg",
-                "max_servo_temp_c", "min_supply_voltage_v", "avg_total_current_ma",
-                "avg_loop_hz", "loop_missed")
+        .select(
+            F.col("window.start").alias("window_start"),
+            F.col("window.end").alias("window_end"),
+            "device_id",
+            "frames",
+            "walking_frames",
+            "fallen_frames",
+            "max_tilt_deg",
+            "max_servo_temp_c",
+            "min_supply_voltage_v",
+            "avg_total_current_ma",
+            "avg_loop_hz",
+            "loop_missed",
+        )
     )
     write(health, "gold_device_health_1m", "gold/device_health_1m")
 
     # ---------- Gold: alerts, one row per device, type and minute ----------
     tilt = F.greatest(F.abs("roll_deg"), F.abs("pitch_deg"))
-    alert_types = F.array_compact(F.array(
-        F.when(F.col("fallen"), F.lit("FALL_DETECTED")),
-        F.when(~F.col("fallen") & (tilt > TILT_WARN_DEG), F.lit("TILT_WARNING")),
-        F.when(F.col("max_servo_temp_c") > OVERHEAT_C, F.lit("SERVO_OVERHEAT")),
-        F.when(F.col("supply_voltage_v") < LOW_VOLTAGE_V, F.lit("LOW_VOLTAGE")),
-    ))
+    alert_types = F.array_compact(
+        F.array(
+            F.when(F.col("fallen"), F.lit("FALL_DETECTED")),
+            F.when(~F.col("fallen") & (tilt > TILT_WARN_DEG), F.lit("TILT_WARNING")),
+            F.when(F.col("max_servo_temp_c") > OVERHEAT_C, F.lit("SERVO_OVERHEAT")),
+            F.when(F.col("supply_voltage_v") < LOW_VOLTAGE_V, F.lit("LOW_VOLTAGE")),
+        )
+    )
     alerts = (
         valid.withColumn("alert_type", F.explode(alert_types))
-        .withColumn("metric", F.when(F.col("alert_type") == "SERVO_OVERHEAT", F.col("max_servo_temp_c"))
-                    .when(F.col("alert_type") == "LOW_VOLTAGE", F.col("supply_voltage_v"))
-                    .otherwise(tilt))
+        .withColumn(
+            "metric",
+            F.when(F.col("alert_type") == "SERVO_OVERHEAT", F.col("max_servo_temp_c"))
+            .when(F.col("alert_type") == "LOW_VOLTAGE", F.col("supply_voltage_v"))
+            .otherwise(tilt),
+        )
         .groupBy(F.window("captured_at", "1 minute"), "device_id", "alert_type")
         .agg(
             F.min("captured_at").alias("first_seen"),
@@ -125,8 +140,16 @@ def main():
             F.round(F.max("metric"), 2).alias("peak_value"),
             F.round(F.min("metric"), 2).alias("min_value"),
         )
-        .select(F.col("window.start").alias("window_start"), "device_id", "alert_type",
-                "first_seen", "last_seen", "frames", "peak_value", "min_value")
+        .select(
+            F.col("window.start").alias("window_start"),
+            "device_id",
+            "alert_type",
+            "first_seen",
+            "last_seen",
+            "frames",
+            "peak_value",
+            "min_value",
+        )
     )
     write(alerts, "gold_alerts", "gold/alerts")
 

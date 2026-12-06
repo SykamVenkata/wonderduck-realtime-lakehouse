@@ -27,13 +27,13 @@ import os
 import sys
 import threading
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 ENVELOPE_VERSION = "1"
 
 
 def utc_now():
-    return datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+    return datetime.now(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
 
 def make_envelope(line, device_id, seq, source="robotd.monitor", captured_at=None):
@@ -81,7 +81,7 @@ class MqttSink:
     def _on_connect(self, client, userdata, flags, reason_code, properties):
         if not reason_code.is_failure:
             self.connected.set()
-            log(f"connected to broker, replaying spool if any")
+            log("connected to broker, replaying spool if any")
             self._flush_spool()
 
     def _on_disconnect(self, client, userdata, flags, reason_code, properties):

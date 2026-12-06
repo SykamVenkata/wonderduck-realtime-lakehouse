@@ -9,8 +9,22 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "simulator"))
 
 from duck_simulator import JOINT_NAMES, WonderDuckSim, quat_from_euler  # noqa: E402
 
-REQUIRED_PARAMS = {"t", "t_ns", "move", "head", "policy", "safety", "loop",
-                   "joints", "targets", "velocities", "currents_ma", "servo_status", "odom", "imu"}
+REQUIRED_PARAMS = {
+    "t",
+    "t_ns",
+    "move",
+    "head",
+    "policy",
+    "safety",
+    "loop",
+    "joints",
+    "targets",
+    "velocities",
+    "currents_ma",
+    "servo_status",
+    "odom",
+    "imu",
+}
 SERVO_FIELDS = {"raw", "load_percent", "voltage", "temperature", "packet_status", "register_status", "moving"}
 
 
@@ -33,7 +47,7 @@ def test_frames_are_jsonrpc_robot_state():
 def test_frame_shape_matches_contract():
     for line in frames(200):
         p = json.loads(line)["params"]
-        assert REQUIRED_PARAMS <= set(p)
+        assert set(p) >= REQUIRED_PARAMS
         for key in ("joints", "targets", "velocities", "currents_ma", "servo_status"):
             assert len(p[key]) == len(JOINT_NAMES) == 15
         assert set(p["servo_status"][0]) == SERVO_FIELDS

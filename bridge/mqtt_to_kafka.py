@@ -35,12 +35,14 @@ def build_producer():
     # Azure Event Hubs (Kafka endpoint) settings, used only when a connection string is provided
     conn = os.getenv("EVENTHUB_CONNECTION_STRING")
     if conn:
-        config.update({
-            "security_protocol": "SASL_SSL",
-            "sasl_mechanism": "PLAIN",
-            "sasl_plain_username": "$ConnectionString",
-            "sasl_plain_password": conn,
-        })
+        config.update(
+            {
+                "security_protocol": "SASL_SSL",
+                "sasl_mechanism": "PLAIN",
+                "sasl_plain_username": "$ConnectionString",
+                "sasl_plain_password": conn,
+            }
+        )
     return KafkaProducer(**config)
 
 

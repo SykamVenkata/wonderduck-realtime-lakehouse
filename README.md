@@ -30,7 +30,16 @@ flowchart LR
 * **Natural key deduplication.** Repeated frames carry the same robot clock, so duplicates are removed on `(device_id, robot_t_ns)` instead of trusting transport ids.
 * **Bronze never drops data.** Even malformed lines are kept, so any bug can be fixed by replaying.
 
-Details: [docs/DATA_CONTRACT.md](docs/DATA_CONTRACT.md) and [docs/ROADMAP.md](docs/ROADMAP.md).
+## Documentation
+
+| Document | Contents |
+|---|---|
+| [Architecture](docs/ARCHITECTURE.md) | C4 diagrams, components, delivery guarantees |
+| [Data contract](docs/DATA_CONTRACT.md) | native frame, envelope v1, canonical schema, quality rules |
+| [Decision records](docs/adr/) | why MQTT, why the envelope, why Delta, why Terraform |
+| [Runbook](docs/RUNBOOK.md) | start, stop, health checks, troubleshooting, recovery |
+| [Roadmap](docs/ROADMAP.md) | phases, data products, content plan |
+| [Contributing](CONTRIBUTING.md) | setup, branching, commits, pull requests |
 
 ## Tables
 
@@ -53,7 +62,9 @@ Details: [docs/DATA_CONTRACT.md](docs/DATA_CONTRACT.md) and [docs/ROADMAP.md](do
 
 ## Quickstart
 
-Requirements: Docker Desktop.
+Requirements: Docker Desktop. For development also Git and Python 3.12.
+
+On Windows every step has a shortcut: `.\tasks.ps1 setup | lint | test | up | inspect | logs | down | clean` (macOS and Linux: `make <task>`).
 
 ```bash
 docker compose up -d --build
@@ -79,10 +90,12 @@ Try the edge path without Docker:
 python simulator/duck_simulator.py --count 3 --no-realtime | python edge/edge_publisher.py
 ```
 
-Run the tests:
+Set up the dev tools and run the checks:
 
-```bash
-pip install pytest && pytest -q
+```powershell
+.\tasks.ps1 setup
+.\tasks.ps1 lint
+.\tasks.ps1 test
 ```
 
 Stop everything:
@@ -108,7 +121,8 @@ edge/        edge publisher: envelope, MQTT, store and forward
 bridge/      MQTT to Kafka / Azure Event Hubs forwarder
 streaming/   normalizer, Spark Structured Streaming job, lake inspection tool
 tests/       contract tests for the simulator and the edge envelope
-docs/        data contract and roadmap
+scripts/     end to end smoke test used by CI
+docs/        architecture, data contract, ADRs, runbook, roadmap
 ```
 
 ## Roadmap
