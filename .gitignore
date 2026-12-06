@@ -1,0 +1,17 @@
+# Local lake output and checkpoints
+data/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Secrets
+.env
+*.env
+
+# OS and editors
+.DS_Store
+.vscode/
+.idea/
