@@ -1,0 +1,91 @@
+# RoboStream local stack: simulator -> MQTT -> bridge -> Kafka -> Spark Structured Streaming -> Delta Lake
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+
+  kafka:
+    image: apache/kafka:3.8.0
+    ports:
+      - "29092:29092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,EXTERNAL://:29092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://localhost:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_NUM_PARTITIONS: 3
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+
+  simulator:
+    build: ./simulator
+    depends_on: [mosquitto]
+    environment:
+      MQTT_HOST: mosquitto
+      DEVICE_ID: duck-01
+      SIM_HZ: "10"
+    restart: unless-stopped
+
+  bridge:
+    build: ./bridge
+    depends_on:
+      mosquitto:
+        condition: service_started
+      kafka:
+        condition: service_healthy
+    environment:
+      MQTT_HOST: mosquitto
+      KAFKA_BOOTSTRAP: kafka:9092
+      KAFKA_TOPIC: robot.telemetry.raw
+    restart: unless-stopped
+
+  spark:
+    image: apache/spark:3.5.3-python3
+    user: root
+    depends_on:
+      kafka:
+        condition: service_healthy
+    environment:
+      KAFKA_BOOTSTRAP: kafka:9092
+      KAFKA_TOPIC: robot.telemetry.raw
+      LAKE_PATH: /data/lake
+      CHECKPOINT_PATH: /data/checkpoints
+    volumes:
+      - ./streaming:/app:ro
+      - ./data:/data
+    command: >
+      /opt/spark/bin/spark-submit
+      --conf spark.jars.ivy=/tmp/.ivy2
+      --packages io.delta:delta-spark_2.12:3.2.0,org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.3
+      /app/telemetry_stream.py
+    restart: unless-stopped
+
+  # On demand: docker compose run --rm inspect
+  inspect:
+    image: apache/spark:3.5.3-python3
+    user: root
+    profiles: ["tools"]
+    environment:
+      LAKE_PATH: /data/lake
+    volumes:
+      - ./streaming:/app:ro
+      - ./data:/data
+    command: >
+      /opt/spark/bin/spark-submit
+      --conf spark.jars.ivy=/tmp/.ivy2
+      --packages io.delta:delta-spark_2.12:3.2.0
+      /app/inspect_lake.py
