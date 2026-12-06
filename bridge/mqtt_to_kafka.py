@@ -1,7 +1,7 @@
 """
 MQTT to Kafka bridge.
 
-Subscribes to robot telemetry on MQTT and forwards each message to a Kafka topic,
+Subscribes to RoboStream envelopes on MQTT and forwards each message to a Kafka topic,
 keyed by device_id so every robot's events stay ordered within a partition.
 The same code works against Azure Event Hubs through its Kafka endpoint
 (set KAFKA_BOOTSTRAP to <namespace>.servicebus.windows.net:9093 and the SASL settings).
@@ -19,7 +19,7 @@ log = logging.getLogger("bridge")
 
 MQTT_HOST = os.getenv("MQTT_HOST", "localhost")
 MQTT_PORT = int(os.getenv("MQTT_PORT", "1883"))
-MQTT_TOPIC = os.getenv("MQTT_TOPIC", "robostream/+/telemetry")
+MQTT_TOPIC = os.getenv("MQTT_TOPIC", "robostream/+/state")
 KAFKA_BOOTSTRAP = os.getenv("KAFKA_BOOTSTRAP", "localhost:9092")
 KAFKA_TOPIC = os.getenv("KAFKA_TOPIC", "robot.telemetry.raw")
 
