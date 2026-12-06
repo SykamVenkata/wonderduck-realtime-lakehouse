@@ -122,7 +122,11 @@ class WonderDuckSim:
 
         # Load, current and temperature. Current follows the runtime's own rule: |load| * 10 mA.
         servo_status, currents = [], []
-        self.battery_v = max(6.4, self.battery_v - (0.00035 if moving else 0.0001) * dt * 10)
+        # Roughly 40 minutes of walking from full (8.4 V) to the 7.0 V warning level.
+        # Below 6.8 V the simulated battery is swapped for a charged one, like you would do on the bench.
+        self.battery_v -= (0.0006 if moving else 0.00015) * dt
+        if self.battery_v < 6.8:
+            self.battery_v = 8.4
         for j in range(NUM_JOINTS):
             load = min(100.0, abs(positions[j]) / 1.6 * (70 if moving else 20) + self.rng.gauss(0, 2))
             load = math.copysign(abs(load), velocities[j] if velocities[j] else 1.0)
