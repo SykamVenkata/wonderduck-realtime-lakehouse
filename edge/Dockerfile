@@ -1,6 +1,6 @@
 # Simulated robot: the simulator stands in for `robotctl monitor --json` and feeds the real edge publisher.
 # Build context is the repo root (see docker-compose.yml).
-FROM python:3.12-slim
+FROM python:3.15-slim
 WORKDIR /app
 COPY edge/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
