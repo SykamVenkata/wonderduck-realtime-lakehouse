@@ -1,6 +1,6 @@
-![WonderDuck Realtime Lakehouse: a walking robot duck streams live telemetry into a Bronze, Silver and Gold lakehouse](docs/assets/social-preview.png)
+![Realtime Lakehouse for the Hiwonder WonderDuck: a walking robot duck streams live telemetry into a Bronze, Silver and Gold lakehouse. Unofficial community project.](docs/assets/social-preview.png)
 
-# RoboStream: Realtime Robot Telemetry Lakehouse
+# Realtime Lakehouse for the Hiwonder WonderDuck
 
 [![CI](https://github.com/SykamVenkata/wonderduck-realtime-lakehouse/actions/workflows/ci.yml/badge.svg)](https://github.com/SykamVenkata/wonderduck-realtime-lakehouse/actions/workflows/ci.yml) ![License: MIT](https://img.shields.io/badge/license-MIT-blue) ![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB) ![Spark 3.5](https://img.shields.io/badge/Spark-3.5-E25A1C) ![Delta Lake 3.2](https://img.shields.io/badge/Delta%20Lake-3.2-00ADD8) ![Kafka](https://img.shields.io/badge/Kafka-3.9-231F20)
 
