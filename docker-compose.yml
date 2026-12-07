@@ -9,7 +9,7 @@ services:
       - ./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
 
   kafka:
-    image: apache/kafka:3.8.0
+    image: apache/kafka:3.9.2
     ports:
       - "29092:29092"
     environment:
