@@ -4,12 +4,36 @@ updates:
     directory: "/"
     schedule: { interval: weekly }
     open-pull-requests-limit: 5
+    groups:
+      python-minor-and-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    ignore:
+      # Ruff 0.x minor releases can add or change lint rules. Upgrade it
+      # together with the pre-commit hook rev in a dedicated PR.
+      - dependency-name: ruff
+        update-types: ["version-update:semver-minor"]
   - package-ecosystem: docker
     directories: ["/edge", "/bridge"]
     schedule: { interval: weekly }
+    ignore:
+      # Images track .python-version (3.12). Move every image and CI to a new
+      # Python release together, on purpose.
+      - dependency-name: python
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
   - package-ecosystem: docker-compose
     directory: "/"
     schedule: { interval: weekly }
+    ignore:
+      # Spark 4 needs Delta Lake 4 and Scala 2.13, and Kafka 4 changes broker
+      # configuration. Both are planned migrations, not routine bumps.
+      - dependency-name: apache/spark
+        update-types: ["version-update:semver-major"]
+      - dependency-name: apache/kafka
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: "/"
     schedule: { interval: weekly }
+    groups:
+      github-actions:
+        patterns: ["*"]
