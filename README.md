@@ -1,4 +1,8 @@
+![WonderDuck Realtime Lakehouse: a walking robot duck streams live telemetry into a Bronze, Silver and Gold lakehouse](docs/assets/social-preview.png)
+
 # RoboStream: Realtime Robot Telemetry Lakehouse
+
+[![CI](https://github.com/SykamVenkata/wonderduck-realtime-lakehouse/actions/workflows/ci.yml/badge.svg)](https://github.com/SykamVenkata/wonderduck-realtime-lakehouse/actions/workflows/ci.yml) ![License: MIT](https://img.shields.io/badge/license-MIT-blue) ![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB) ![Spark 3.5](https://img.shields.io/badge/Spark-3.5-E25A1C) ![Delta Lake 3.2](https://img.shields.io/badge/Delta%20Lake-3.2-00ADD8) ![Kafka](https://img.shields.io/badge/Kafka-3.9-231F20)
 
 A realtime data platform for a live walking robot. Every frame the robot's control runtime produces (15 joints, servo temperatures and currents, IMU orientation, odometry, fall state) is captured at the edge, streamed through MQTT and Kafka, and modelled into a Bronze, Silver and Gold lakehouse with data quality checks and live alerts.
 
