@@ -3,4 +3,4 @@
 -r bridge/requirements.txt
 pytest==9.2.0
 ruff==0.8.4
-pre-commit==4.0.1
+pre-commit==4.7.0
