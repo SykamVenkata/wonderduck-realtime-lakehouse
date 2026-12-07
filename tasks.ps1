@@ -20,10 +20,10 @@ switch ($Task) {
         if (!(Test-Path .venv)) { python -m venv .venv }
         & $venvPython -m pip install --upgrade pip
         & $venvPython -m pip install -r requirements-dev.txt
-        & .\.venv\Scripts\pre-commit.exe install
+        & $venvPython -m pre_commit install
         Write-Host "Setup complete. Activate with: .\.venv\Scripts\Activate.ps1"
     }
-    "lint"    { & .\.venv\Scripts\pre-commit.exe run --all-files }
+    "lint"    { & $venvPython -m pre_commit run --all-files }
     "test"    { & $venvPython -m pytest }
     "up"      { docker compose up -d --build }
     "inspect" { docker compose run --rm inspect }
