@@ -5,8 +5,8 @@
 Requirements: Git, Python 3.12, Docker Desktop.
 
 ```powershell
-git clone https://github.com/SykamVenkata/robostream-realtime-lakehouse.git
-cd robostream-realtime-lakehouse
+git clone https://github.com/SykamVenkata/wonderduck-realtime-lakehouse.git
+cd wonderduck-realtime-lakehouse
 .\tasks.ps1 setup
 ```
 
