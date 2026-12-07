@@ -4,6 +4,8 @@ A realtime data platform for a live walking robot. Every frame the robot's contr
 
 The pipeline runs locally with Docker and is built to move to Azure (Event Hubs, Databricks, Microsoft Fabric) with config changes only.
 
+> Built for the [Hiwonder WonderDuck](https://www.hiwonder.com/products/wonderduck) robot. Community project, not affiliated with or endorsed by Hiwonder. WonderDuck is a trademark of Hiwonder.
+
 ## Architecture
 
 ```mermaid
