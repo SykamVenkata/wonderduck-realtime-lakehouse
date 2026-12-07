@@ -62,7 +62,7 @@ services:
     restart: unless-stopped
 
   spark:
-    image: apache/spark:3.5.3-python3
+    image: apache/spark:4.3.0-python3
     user: root
     depends_on:
       kafka:
@@ -85,7 +85,7 @@ services:
 
   # On demand: docker compose run --rm inspect
   inspect:
-    image: apache/spark:3.5.3-python3
+    image: apache/spark:4.3.0-python3
     user: root
     profiles: ["tools"]
     environment:
