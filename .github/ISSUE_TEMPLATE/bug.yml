@@ -1,0 +1,26 @@
+name: Bug
+description: Something is broken or the data looks wrong
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What was expected
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: How to reproduce
+      placeholder: Commands, table names, time window
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or query output
+      render: shell

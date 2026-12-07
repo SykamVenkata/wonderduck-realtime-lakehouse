@@ -27,9 +27,21 @@ import time
 
 # Joint order on the wire, from duck-ipc-proto JOINT_NAMES.
 JOINT_NAMES = [
-    "left_hip_yaw", "left_hip_roll", "left_hip_pitch", "left_knee", "left_ankle",
-    "neck_pitch", "head_pitch", "head_yaw", "head_roll", "mouth",
-    "right_hip_yaw", "right_hip_roll", "right_hip_pitch", "right_knee", "right_ankle",
+    "left_hip_yaw",
+    "left_hip_roll",
+    "left_hip_pitch",
+    "left_knee",
+    "left_ankle",
+    "neck_pitch",
+    "head_pitch",
+    "head_yaw",
+    "head_roll",
+    "mouth",
+    "right_hip_yaw",
+    "right_hip_roll",
+    "right_hip_pitch",
+    "right_knee",
+    "right_ankle",
 ]
 NUM_JOINTS = len(JOINT_NAMES)
 LEFT_LEG = range(0, 5)
@@ -43,11 +55,11 @@ LEG_AMPLITUDE = [0.05, 0.07, 0.40, 0.60, 0.35]
 SIT_POSE = [0.0, 0.0, -1.0, 1.6, -0.6]
 
 STATES = {
-    "idle":       {"idle": 0.95, "walking": 0.03, "turning": 0.01, "sitting": 0.01},
-    "walking":    {"walking": 0.97, "idle": 0.015, "turning": 0.01, "fallen": 0.005},
-    "turning":    {"turning": 0.90, "walking": 0.07, "idle": 0.02, "fallen": 0.01},
-    "sitting":    {"sitting": 0.97, "idle": 0.03},
-    "fallen":     {"fallen": 0.80, "recovering": 0.20},
+    "idle": {"idle": 0.95, "walking": 0.03, "turning": 0.01, "sitting": 0.01},
+    "walking": {"walking": 0.97, "idle": 0.015, "turning": 0.01, "fallen": 0.005},
+    "turning": {"turning": 0.90, "walking": 0.07, "idle": 0.02, "fallen": 0.01},
+    "sitting": {"sitting": 0.97, "idle": 0.03},
+    "fallen": {"fallen": 0.80, "recovering": 0.20},
     "recovering": {"recovering": 0.85, "idle": 0.15},
 }
 
@@ -72,10 +84,10 @@ class WonderDuckSim:
         self.state = "idle"
         self.t = 0.0
         self.t0_ns = time.monotonic_ns()
-        self.battery_v = 8.4          # 2S LiPo, full
+        self.battery_v = 8.4  # 2S LiPo, full
         self.temps = [31.0 + self.rng.uniform(-1, 1) for _ in range(NUM_JOINTS)]
         self.wear = [1.0] * NUM_JOINTS
-        self.wear[JOINT_NAMES.index("left_knee")] = 3.5   # a worn servo that runs hot
+        self.wear[JOINT_NAMES.index("left_knee")] = 3.5  # a worn servo that runs hot
         self.prev_positions = [0.0] * NUM_JOINTS
         self.missed = 0
         self.x = self.y = self.yaw = 0.0
@@ -90,7 +102,7 @@ class WonderDuckSim:
         return self.state
 
     def _targets(self):
-        phase = self.t * 2 * math.pi * 1.5        # 1.5 Hz step cycle
+        phase = self.t * 2 * math.pi * 1.5  # 1.5 Hz step cycle
         targets = [0.0] * NUM_JOINTS
         for side, joints in ((0.0, LEFT_LEG), (math.pi, RIGHT_LEG)):
             for k, j in enumerate(joints):
@@ -101,7 +113,7 @@ class WonderDuckSim:
                 elif self.state == "sitting":
                     targets[j] = SIT_POSE[k]
                 elif self.state == "fallen":
-                    targets[j] = 0.0                # policy goes limp-ish
+                    targets[j] = 0.0  # policy goes limp-ish
         for j in HEAD:
             targets[j] = 0.25 * math.sin(self.t * 0.5 + j) if self.state != "fallen" else 0.0
         return targets
@@ -117,7 +129,7 @@ class WonderDuckSim:
             positions = [self.rng.uniform(-1.2, 1.2) for _ in range(NUM_JOINTS)]
         else:
             positions = [tg + self.rng.gauss(0, 0.01) for tg in targets]
-        velocities = [(p - q) / dt for p, q in zip(positions, self.prev_positions)]
+        velocities = [(p - q) / dt for p, q in zip(positions, self.prev_positions, strict=False)]
         self.prev_positions = positions
 
         # Load, current and temperature. Current follows the runtime's own rule: |load| * 10 mA.
@@ -133,15 +145,17 @@ class WonderDuckSim:
             heat = abs(load) / 100.0 * 0.15 * self.wear[j]
             self.temps[j] += (heat - (self.temps[j] - 30.0) * 0.002) * dt * 10
             currents.append(round(abs(load) * 10.0, 1))
-            servo_status.append({
-                "raw": int(2048 + positions[j] / (2 * math.pi) * 4096) & 0xFFFF,
-                "load_percent": round(load, 1),
-                "voltage": round(self.battery_v - self.rng.uniform(0, 0.05), 2),
-                "temperature": round(self.temps[j]),
-                "packet_status": 0,
-                "register_status": 0,
-                "moving": abs(velocities[j]) > 0.05,
-            })
+            servo_status.append(
+                {
+                    "raw": int(2048 + positions[j] / (2 * math.pi) * 4096) & 0xFFFF,
+                    "load_percent": round(load, 1),
+                    "voltage": round(self.battery_v - self.rng.uniform(0, 0.05), 2),
+                    "temperature": round(self.temps[j]),
+                    "packet_status": 0,
+                    "register_status": 0,
+                    "moving": abs(velocities[j]) > 0.05,
+                }
+            )
 
         # Trunk orientation.
         if self.state == "fallen":
@@ -159,12 +173,17 @@ class WonderDuckSim:
         self.x += vx * math.cos(self.yaw) * dt
         self.y += vx * math.sin(self.yaw) * dt
 
-        gyro = [round(self.rng.gauss(0, 0.02), 4), round(self.rng.gauss(0, 0.02), 4),
-                round(vyaw + self.rng.gauss(0, 0.01), 4)]
+        gyro = [
+            round(self.rng.gauss(0, 0.02), 4),
+            round(self.rng.gauss(0, 0.02), 4),
+            round(vyaw + self.rng.gauss(0, 0.01), 4),
+        ]
         quat = [round(v, 5) for v in quat_from_euler(self.roll, self.pitch, self.yaw)]
-        gravity = [round(-math.sin(self.pitch), 4),
-                   round(math.sin(self.roll) * math.cos(self.pitch), 4),
-                   round(-math.cos(self.roll) * math.cos(self.pitch), 4)]
+        gravity = [
+            round(-math.sin(self.pitch), 4),
+            round(math.sin(self.roll) * math.cos(self.pitch), 4),
+            round(-math.cos(self.roll) * math.cos(self.pitch), 4),
+        ]
 
         if self.rng.random() < 0.01:
             self.missed += 1
@@ -199,15 +218,15 @@ class WonderDuckSim:
         r = self.rng.random()
         f = self.fault_rate
         if r < f:
-            frame["params"].pop("imu")                                  # IMU block missing
+            frame["params"].pop("imu")  # IMU block missing
         elif r < 2 * f:
             j = self.rng.randrange(NUM_JOINTS)
-            frame["params"]["servo_status"][j]["temperature"] = 255     # impossible reading
+            frame["params"]["servo_status"][j]["temperature"] = 255  # impossible reading
         line = json.dumps(frame, separators=(",", ":"))
         if f * 2 <= r < f * 3:
-            return [line, line]                                         # repeated frame
+            return [line, line]  # repeated frame
         if f * 3 <= r < f * 4:
-            return [line[: len(line) // 2]]                             # truncated line
+            return [line[: len(line) // 2]]  # truncated line
         return [line]
 
 
@@ -217,8 +236,12 @@ def main():
     p.add_argument("--count", type=int, default=0, help="0 means run forever")
     p.add_argument("--seed", type=int, default=None)
     p.add_argument("--fault-rate", type=float, default=0.002)
-    p.add_argument("--realtime", action=argparse.BooleanOptionalAction, default=True,
-                   help="sleep between frames (use --no-realtime for fast test data)")
+    p.add_argument(
+        "--realtime",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="sleep between frames (use --no-realtime for fast test data)",
+    )
     args = p.parse_args()
 
     sim = WonderDuckSim(seed=args.seed, fault_rate=args.fault_rate)

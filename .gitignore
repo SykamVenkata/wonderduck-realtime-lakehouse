@@ -15,3 +15,7 @@ venv/
 .DS_Store
 .vscode/
 .idea/
+
+# Tooling
+.pytest_cache/
+.ruff_cache/

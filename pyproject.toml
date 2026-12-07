@@ -1,0 +1,24 @@
+[project]
+name = "robostream"
+version = "0.1.0"
+description = "Realtime streaming lakehouse for a live walking robot"
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+authors = [{ name = "Venkata Narendra Kumar Sykam" }]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["data"]
+
+[tool.ruff.lint]
+# pycodestyle, pyflakes, isort, bugbear, pyupgrade, simplify
+select = ["E", "W", "F", "I", "B", "UP", "SIM"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["normalize", "duck_simulator", "edge_publisher"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
