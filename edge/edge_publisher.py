@@ -2,7 +2,9 @@
 RoboStream edge publisher.
 
 Reads robot.state lines on stdin (from `robotctl monitor --json` on the robot, or from
-the simulator), wraps each frame in a RoboStream envelope and publishes it to MQTT.
+the simulator), wraps each frame in a RoboStream envelope and publishes it to MQTT,
+or straight to a Kafka endpoint (local Kafka, Azure Event Hubs or a Microsoft Fabric
+Eventstream custom endpoint) when the edge has direct internet access.
 
 Envelope v1:
     {
@@ -25,6 +27,7 @@ import argparse
 import json
 import os
 import sys
+import tempfile
 import threading
 import time
 from datetime import UTC, datetime
@@ -114,25 +117,122 @@ class MqttSink:
         self.client.disconnect()
 
 
+def kafka_config(bootstrap, connection_string=None):
+    """kafka-python producer settings (keys and values are sent as bytes). A connection string switches on
+    Event Hubs / Fabric SASL auth."""
+    config = {
+        "bootstrap_servers": bootstrap,
+        "acks": "all",
+        "linger_ms": 20,
+    }
+    if connection_string:
+        config.update(
+            {
+                "security_protocol": "SASL_SSL",
+                "sasl_mechanism": "PLAIN",
+                "sasl_plain_username": "$ConnectionString",
+                "sasl_plain_password": connection_string,
+            }
+        )
+    return config
+
+
+class KafkaSink:
+    """Kafka publisher (local Kafka, Event Hubs or Fabric Eventstream) with the same on-disk spool.
+
+    Envelopes are keyed by device_id so each robot's events stay ordered within a partition.
+    If a send fails, the envelope goes to the spool and is replayed before the next live send.
+    """
+
+    def __init__(self, bootstrap, topic, spool_path, connection_string=None):
+        from kafka import KafkaProducer  # imported lazily so tests and stdout mode need no packages
+
+        self.topic = topic
+        self.spool_path = spool_path
+        self.producer = KafkaProducer(**kafka_config(bootstrap, connection_string))
+        self.sent = 0
+        log(f"kafka sink ready, topic {topic}")
+
+    def _send(self, key, data):
+        self.producer.send(self.topic, key=key.encode("utf-8"), value=data.encode("utf-8")).get(timeout=10)
+
+    def _flush_spool(self):
+        if not os.path.exists(self.spool_path):
+            return
+        with open(self.spool_path, encoding="utf-8") as f:
+            pending = [line.strip() for line in f if line.strip()]
+        for line in pending:
+            self._send(json.loads(line).get("device_id", "unknown"), line)
+        os.remove(self.spool_path)
+        log(f"replayed {len(pending)} spooled envelopes")
+
+    def publish(self, env):
+        data = json.dumps(env, separators=(",", ":"))
+        try:
+            self._flush_spool()
+            self._send(env["device_id"], data)
+            self.sent += 1
+            if self.sent % 100 == 0:
+                log(f"sent {self.sent} envelopes")
+        except Exception as exc:  # any send failure means spool and retry later
+            log(f"send failed ({type(exc).__name__}), spooling to {self.spool_path}")
+            with open(self.spool_path, "a", encoding="utf-8") as f:
+                f.write(data + "\n")
+
+    def close(self):
+        self.producer.flush(timeout=10)
+        self.producer.close()
+
+
+def load_env_file(path):
+    """Read KEY=VALUE lines into os.environ without overriding variables already set. No extra packages."""
+    if not path or not os.path.exists(path):
+        return
+    with open(path, encoding="utf-8") as f:
+        for raw in f:
+            line = raw.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+
+
 def log(msg):
     sys.stderr.write(f"[edge] {msg}\n")
     sys.stderr.flush()
 
 
 def main():
+    pre = argparse.ArgumentParser(add_help=False)
+    pre.add_argument("--env-file", default=None)
+    known, _ = pre.parse_known_args()
+    load_env_file(known.env_file)
+
     p = argparse.ArgumentParser(description="RoboStream edge publisher")
+    p.add_argument("--env-file", default=None, help="optional .env file with KAFKA_* and EVENTHUB_* settings")
     p.add_argument("--device-id", default=os.getenv("DEVICE_ID", "duck-01"))
-    p.add_argument("--sink", choices=["stdout", "mqtt"], default=os.getenv("EDGE_SINK", "stdout"))
+    p.add_argument("--sink", choices=["stdout", "mqtt", "kafka"], default=os.getenv("EDGE_SINK", "stdout"))
+    p.add_argument("--kafka-bootstrap", default=os.getenv("KAFKA_BOOTSTRAP", "localhost:9092"))
+    p.add_argument("--kafka-topic", default=os.getenv("KAFKA_TOPIC", "robot.telemetry.raw"))
     p.add_argument("--mqtt-host", default=os.getenv("MQTT_HOST", "localhost"))
     p.add_argument("--mqtt-port", type=int, default=int(os.getenv("MQTT_PORT", "1883")))
     p.add_argument("--topic-prefix", default=os.getenv("MQTT_TOPIC_PREFIX", "robostream"))
-    p.add_argument("--spool", default=os.getenv("EDGE_SPOOL", "/tmp/robostream-spool.jsonl"))
+    p.add_argument(
+        "--spool", default=os.getenv("EDGE_SPOOL", os.path.join(tempfile.gettempdir(), "robostream-spool.jsonl"))
+    )
     p.add_argument("--source", default=os.getenv("EDGE_SOURCE", "robotd.monitor"))
     args = p.parse_args()
 
     if args.sink == "mqtt":
         topic = f"{args.topic_prefix}/{args.device_id}/state"
         sink = MqttSink(args.mqtt_host, args.mqtt_port, topic, args.spool)
+    elif args.sink == "kafka":
+        sink = KafkaSink(
+            args.kafka_bootstrap,
+            args.kafka_topic,
+            args.spool,
+            connection_string=os.getenv("EVENTHUB_CONNECTION_STRING") or None,
+        )
     else:
         sink = StdoutSink()
 
