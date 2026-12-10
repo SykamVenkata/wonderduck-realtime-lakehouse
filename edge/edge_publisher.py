@@ -1,8 +1,8 @@
 """
-RoboStream edge publisher.
+Duckomo edge publisher.
 
 Reads robot.state lines on stdin (from `robotctl monitor --json` on the robot, or from
-the simulator), wraps each frame in a RoboStream envelope and publishes it to MQTT,
+the simulator), wraps each frame in a Duckomo envelope and publishes it to MQTT,
 or straight to a Kafka endpoint (local Kafka, Azure Event Hubs or a Microsoft Fabric
 Eventstream custom endpoint) when the edge has direct internet access.
 
@@ -208,7 +208,7 @@ def main():
     known, _ = pre.parse_known_args()
     load_env_file(known.env_file)
 
-    p = argparse.ArgumentParser(description="RoboStream edge publisher")
+    p = argparse.ArgumentParser(description="Duckomo edge publisher")
     p.add_argument("--env-file", default=None, help="optional .env file with KAFKA_* and EVENTHUB_* settings")
     p.add_argument("--device-id", default=os.getenv("DEVICE_ID", "duck-01"))
     p.add_argument("--sink", choices=["stdout", "mqtt", "kafka"], default=os.getenv("EDGE_SINK", "stdout"))

@@ -1,4 +1,4 @@
-# RoboStream local stack:
+# Duckomo local stack:
 # simulated robot (robotctl monitor format) -> edge publisher -> MQTT -> bridge -> Kafka -> Spark Structured Streaming -> Delta Lake
 services:
   mosquitto:

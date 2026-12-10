@@ -1,11 +1,11 @@
-# RoboStream Roadmap
+# Duckomo Roadmap
 
-RoboStream turns a live walking robot (Hiwonder WonderDuck, 15 servos, IMU, ToF, RK3566 Linux) into a realtime data platform. The goal is a project that shows the full job of a senior data engineer: contracts, ingestion, streaming, quality, modelling, serving, alerting, CI and cost control, on data you can watch being created.
+Duckomo turns a live walking robot (Hiwonder WonderDuck, 15 servos, IMU, ToF, RK3566 Linux) into a realtime data platform. The goal is a project that shows the full job of a senior data engineer: contracts, ingestion, streaming, quality, modelling, serving, alerting, CI and cost control, on data you can watch being created.
 
 ## Guiding decisions
 
 1. **Same edge path for simulator and robot.** The simulator emits exactly what the robot's own runtime emits (`robotctl monitor --json`, JSON-RPC `robot.state` frames). Swapping simulator for robot changes one command, nothing downstream.
-2. **Envelope at the edge, contract at Silver.** The edge publisher wraps every native frame in an envelope (device id, wall clock capture time, sequence number, source). The robot's native format never leaks past Silver: a normalizer maps it to RoboStream's canonical schema, so a firmware change only touches the normalizer.
+2. **Envelope at the edge, contract at Silver.** The edge publisher wraps every native frame in an envelope (device id, wall clock capture time, sequence number, source). The robot's native format never leaks past Silver: a normalizer maps it to Duckomo's canonical schema, so a firmware change only touches the normalizer.
 3. **Bronze keeps everything.** Raw envelopes are stored untouched so any bug can be fixed by replaying.
 4. **Local first, cloud second.** Everything runs on a laptop with Docker before it touches Azure, which keeps iteration fast and cloud cost near zero.
 5. **Built in public, revealed once.** The repo stays private until the robot is live, then goes public with the reveal video.

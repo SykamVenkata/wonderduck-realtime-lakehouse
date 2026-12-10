@@ -1,5 +1,5 @@
 """
-RoboStream streaming job: Kafka -> Bronze -> Silver -> Gold (Delta Lake).
+Duckomo streaming job: Kafka -> Bronze -> Silver -> Gold (Delta Lake).
 
 Bronze  envelopes         every message exactly as received, plus Kafka metadata
 Silver  robot_state       one row per frame, normalized to the canonical schema, quality flagged, deduplicated
