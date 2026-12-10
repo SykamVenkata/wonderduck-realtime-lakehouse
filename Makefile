@@ -1,4 +1,4 @@
-# RoboStream task runner for macOS and Linux (Windows: use .\tasks.ps1)
+# Duckomo task runner for macOS and Linux (Windows: use .\tasks.ps1)
 .PHONY: setup lint test up inspect logs down clean
 
 setup:

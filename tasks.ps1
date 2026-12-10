@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    RoboStream task runner for Windows. Usage: .\tasks.ps1 <task>
+    Duckomo task runner for Windows. Usage: .\tasks.ps1 <task>
 .DESCRIPTION
     setup    create .venv, install dev tools, install pre-commit hooks
     lint     run all pre-commit checks on every file

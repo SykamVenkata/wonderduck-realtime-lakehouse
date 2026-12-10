@@ -1,10 +1,10 @@
-# RoboStream Data Contract
+# Duckomo Data Contract
 
 Three layers of schema, each owned by a different part of the system.
 
 ## 1. Native frame (owned by the robot)
 
-Produced by the WonderDuck runtime (`robotd`) and printed one per line by `robotctl monitor --json`. Defined in [Hiwonder/wonderduck](https://github.com/Hiwonder/wonderduck), crate `duck-ipc-proto`, struct `RobotState`. RoboStream never changes it.
+Produced by the WonderDuck runtime (`robotd`) and printed one per line by `robotctl monitor --json`. Defined in [Hiwonder/wonderduck](https://github.com/Hiwonder/wonderduck), crate `duck-ipc-proto`, struct `RobotState`. Duckomo never changes it.
 
 ```json
 {"jsonrpc": "2.0", "method": "robot.state", "params": {
@@ -47,7 +47,7 @@ Notes: `t` and `t_ns` are robot clock values, not wall clock time. `servo_status
 | `source` | lets other producers (for example the camera or the simulator) share the pipeline |
 | `payload_raw` | malformed lines are kept for Bronze instead of disappearing |
 
-## 3. Canonical schema (owned by RoboStream, produced in Silver)
+## 3. Canonical schema (owned by Duckomo, produced in Silver)
 
 `silver.robot_state`: one row per frame.
 

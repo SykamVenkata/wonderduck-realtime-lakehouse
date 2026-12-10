@@ -1,7 +1,7 @@
 """
 MQTT to Kafka bridge.
 
-Subscribes to RoboStream envelopes on MQTT and forwards each message to a Kafka topic,
+Subscribes to Duckomo envelopes on MQTT and forwards each message to a Kafka topic,
 keyed by device_id so every robot's events stay ordered within a partition.
 The same code works against Azure Event Hubs through its Kafka endpoint
 (set KAFKA_BOOTSTRAP to <namespace>.servicebus.windows.net:9093 and the SASL settings).

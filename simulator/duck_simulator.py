@@ -1,5 +1,5 @@
 """
-RoboStream WonderDuck simulator.
+Duckomo WonderDuck simulator.
 
 Emits the same lines as the robot's own runtime command:
 

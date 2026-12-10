@@ -30,3 +30,35 @@ def test_invalid_line_is_kept_not_dropped():
 def test_envelope_is_json_serializable():
     env = make_envelope("not json at all", "duck-01", 1)
     assert json.loads(json.dumps(env))["payload_raw"] == "not json at all"
+
+
+def test_kafka_config_plain_for_local_kafka():
+    from edge_publisher import kafka_config
+
+    cfg = kafka_config("localhost:9092")
+    assert cfg["bootstrap_servers"] == "localhost:9092"
+    assert cfg["acks"] == "all"
+    assert "sasl_mechanism" not in cfg
+    assert "key_serializer" not in cfg and "value_serializer" not in cfg
+
+
+def test_kafka_config_sasl_for_fabric_or_event_hubs():
+    from edge_publisher import kafka_config
+
+    cfg = kafka_config("example.servicebus.windows.net:9093", connection_string="Endpoint=sb://x/;Key=fake")
+    assert cfg["security_protocol"] == "SASL_SSL"
+    assert cfg["sasl_mechanism"] == "PLAIN"
+    assert cfg["sasl_plain_username"] == "$ConnectionString"
+    assert cfg["sasl_plain_password"] == "Endpoint=sb://x/;Key=fake"
+
+
+def test_env_file_loads_without_overriding(tmp_path, monkeypatch):
+    from edge_publisher import load_env_file
+
+    env_file = tmp_path / ".env"
+    env_file.write_text("# comment\nKAFKA_TOPIC=es_topic\nDEVICE_ID=duck-99\nBROKEN_LINE\n", encoding="utf-8")
+    monkeypatch.delenv("KAFKA_TOPIC", raising=False)
+    monkeypatch.setenv("DEVICE_ID", "duck-01")
+    load_env_file(str(env_file))
+    assert os.environ["KAFKA_TOPIC"] == "es_topic"
+    assert os.environ["DEVICE_ID"] == "duck-01"

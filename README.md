@@ -1,12 +1,12 @@
 ![Realtime Lakehouse for the Hiwonder WonderDuck: a walking robot duck streams live telemetry into a Bronze, Silver and Gold lakehouse. Unofficial community project.](docs/assets/social-preview.png)
 
-# Realtime Lakehouse for the Hiwonder WonderDuck
+# Duckomo: Realtime Lakehouse for the Hiwonder WonderDuck
 
 [![CI](https://github.com/SykamVenkata/wonderduck-realtime-lakehouse/actions/workflows/ci.yml/badge.svg)](https://github.com/SykamVenkata/wonderduck-realtime-lakehouse/actions/workflows/ci.yml) ![License: MIT](https://img.shields.io/badge/license-MIT-blue) ![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB) ![Spark 3.5](https://img.shields.io/badge/Spark-3.5-E25A1C) ![Delta Lake 3.2](https://img.shields.io/badge/Delta%20Lake-3.2-00ADD8) ![Kafka](https://img.shields.io/badge/Kafka-3.9-231F20)
 
-A realtime data platform for a live walking robot. Every frame the robot's control runtime produces (15 joints, servo temperatures and currents, IMU orientation, odometry, fall state) is captured at the edge, streamed through MQTT and Kafka, and modelled into a Bronze, Silver and Gold lakehouse with data quality checks and live alerts.
+**Duckomo** is my Hiwonder WonderDuck, a small walking robot duck, and this repo is the realtime data platform built around it. Every frame the robot's control runtime produces (15 joints, servo temperatures and currents, IMU orientation, odometry, fall state) is captured at the edge, streamed through MQTT and Kafka, and modelled into a Bronze, Silver and Gold lakehouse with data quality checks and live alerts.
 
-The pipeline runs locally with Docker and is built to move to Azure (Event Hubs, Databricks, Microsoft Fabric) with config changes only.
+The pipeline runs locally with Docker, and the same edge publisher already streams live into **Microsoft Fabric** (Eventstream, Eventhouse and a Bronze lakehouse) with a config change only.
 
 > Built for the [Hiwonder WonderDuck](https://www.hiwonder.com/products/wonderduck) robot. Community project, not affiliated with or endorsed by Hiwonder. WonderDuck is a trademark of Hiwonder.
 
@@ -35,6 +35,38 @@ flowchart LR
 * **Device format stops at Silver.** Only `streaming/normalize.py` knows the native format. A firmware change touches one file.
 * **Natural key deduplication.** Repeated frames carry the same robot clock, so duplicates are removed on `(device_id, robot_t_ns)` instead of trusting transport ids.
 * **Bronze never drops data.** Even malformed lines are kept, so any bug can be fixed by replaying.
+
+## Live on Microsoft Fabric
+
+The edge publisher can send envelopes straight to a Fabric Eventstream custom endpoint over the Kafka protocol (it works the same against Azure Event Hubs or local Kafka). The Eventstream fans out to an Eventhouse for realtime KQL and to the Bronze lakehouse as a Delta table.
+
+```mermaid
+flowchart LR
+    SIM["simulator or robot<br/>robot.state frames"] --> EP["edge publisher<br/>--sink kafka"]
+    EP -->|Kafka protocol, SASL_SSL| ES[["Fabric Eventstream<br/>es_duckomo_telemetry"]]
+    ES --> EH[("Eventhouse (KQL)<br/>robot_telemetry_raw")]
+    ES --> LH[("Lakehouse Bronze<br/>robot_telemetry_raw")]
+```
+
+Settings come from a local, git ignored `.env` (`KAFKA_BOOTSTRAP`, `KAFKA_TOPIC`, `EVENTHUB_CONNECTION_STRING`), copied from the Eventstream source's Kafka keys:
+
+```powershell
+.\.venv\Scripts\python.exe simulator\duck_simulator.py --hz 10 --count 600 | .\.venv\Scripts\python.exe edge\edge_publisher.py --env-file .env --sink kafka --source duck_simulator
+```
+
+First query in the Eventhouse:
+
+```kusto
+robot_telemetry_raw
+| extend policy = tostring(payload.params.policy), fallen = tobool(payload.params.safety.fallen), ts = todatetime(captured_at)
+| summarize frames = count(), first_seen = min(ts), last_seen = max(ts), max_seq = max(toint(seq)), fall_frames = countif(fallen) by device_id, source, policy
+```
+
+The Fabric workspaces follow a dev, test and prod layout promoted through a deployment pipeline, with separate Bronze, Silver and Gold lakehouses.
+
+## Digital twin
+
+While the physical duck is on its way, Duckomo learns in simulation. The walking policy is trained with Hiwonder's open source [wonderduck_rl](https://github.com/Hiwonder/wonderduck_rl) (MuJoCo Warp, PPO): 3,000 iterations on a laptop RTX 4070, exported to ONNX and replayed in the browser viewer. Next step: a twin publisher that turns the simulated duck's joints, IMU and fall state into `robot.state` frames, so the trained gait itself feeds the lakehouse.
 
 ## Documentation
 
@@ -96,6 +128,12 @@ Try the edge path without Docker:
 python simulator/duck_simulator.py --count 3 --no-realtime | python edge/edge_publisher.py
 ```
 
+Send it to Kafka, Azure Event Hubs or a Fabric Eventstream instead (settings in `.env`):
+
+```bash
+python simulator/duck_simulator.py --count 600 | python edge/edge_publisher.py --env-file .env --sink kafka
+```
+
 Set up the dev tools and run the checks:
 
 ```powershell
@@ -123,7 +161,7 @@ robotctl monitor --json | python edge_publisher.py --sink mqtt --mqtt-host <lapt
 
 ```
 simulator/   WonderDuck robot.state simulator (same format as robotctl monitor --json)
-edge/        edge publisher: envelope, MQTT, store and forward
+edge/        edge publisher: envelope, MQTT or Kafka (Fabric, Event Hubs), store and forward
 bridge/      MQTT to Kafka / Azure Event Hubs forwarder
 streaming/   normalizer, Spark Structured Streaming job, lake inspection tool
 tests/       contract tests for the simulator and the edge envelope
@@ -134,14 +172,21 @@ docs/        architecture, data contract, ADRs, runbook, roadmap
 ## Roadmap
 
 - [x] Phase 1: local pipeline on the robot's native telemetry format
-- [ ] Phase 2: Azure Event Hubs, Databricks with Unity Catalog, Fabric realtime dashboard and alerts
+- [ ] Phase 2: Microsoft Fabric (Eventstream, Eventhouse and Bronze live; Silver, Gold, realtime dashboard and Activator alerts next), Azure Event Hubs, Databricks
 - [ ] Phase 3: live robot connected end to end
 - [ ] Phase 4: servo health trends, gait metrics, walk sessions
 - [ ] Phase 5: sim to real drift analysis, anomaly detection, natural language Q&A over Gold
 
 ## Acknowledgements
 
-The native telemetry format comes from Hiwonder's open source WonderDuck runtime ([Hiwonder/wonderduck](https://github.com/Hiwonder/wonderduck), Apache-2.0). RoboStream contains no code from it.
+<a href="https://www.hiwonder.com"><img src="docs/assets/hiwonder-logo.jpg" alt="Hiwonder" width="200"></a>
+
+Robot, runtime and simulation by [Hiwonder](https://www.hiwonder.com), shared here with their permission and credit.
+
+Duckomo is the name of my own Hiwonder WonderDuck. The robot, its runtime and its simulation are Hiwonder's work; this repo is an unofficial community data engineering project, not affiliated with or endorsed by Hiwonder.
+
+* Native telemetry format: Hiwonder's open source WonderDuck runtime ([Hiwonder/wonderduck](https://github.com/Hiwonder/wonderduck), Apache-2.0). This repo contains no code from it.
+* Simulation and policy training: [Hiwonder/wonderduck_rl](https://github.com/Hiwonder/wonderduck_rl). Its code is Apache-2.0 and the WonderDuck robot model and meshes are CC BY-NC-SA 4.0 by Hiwonder. Images and videos of the simulated duck in this project are shared non commercially with credit to Hiwonder, under the same license. This repo does not redistribute the model or meshes.
 
 ## License
 

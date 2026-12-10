@@ -1,5 +1,5 @@
 """
-Normalizer: WonderDuck native robot.state frames -> RoboStream canonical schema.
+Normalizer: WonderDuck native robot.state frames -> Duckomo canonical schema.
 
 This is the only module that knows the robot's wire format. If a firmware update
 renames or moves a field, this file changes and nothing downstream does.

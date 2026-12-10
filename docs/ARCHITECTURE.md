@@ -6,7 +6,7 @@ Described with the C4 model: each level zooms in one step.
 
 ```mermaid
 flowchart LR
-    Robot["WonderDuck robot<br/>(robotd runtime)"] -->|robot.state frames| RS["RoboStream<br/>realtime data platform"]
+    Robot["WonderDuck robot<br/>(robotd runtime)"] -->|robot.state frames| RS["Duckomo<br/>realtime data platform"]
     RS -->|live tiles and charts| Viewer["Dashboard viewer"]
     RS -->|fall and health alerts| Phone["Owner's phone"]
     Analyst["Data engineer / analyst"] -->|SQL on Gold tables| RS

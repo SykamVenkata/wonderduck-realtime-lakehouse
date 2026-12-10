@@ -1,17 +1,58 @@
 # Runs automatically before every commit. Run on everything with: pre-commit run --all-files
+#
+# The pre-commit-hooks checks run as Python modules (python -m ...) instead of their
+# console-script .exe wrappers. Windows Smart App Control blocks those unsigned .exe files,
+# while python.exe itself is signed, so this keeps every check working with SAC on.
 repos:
-  - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v5.0.0
+  - repo: local
     hooks:
       - id: trailing-whitespace
+        name: trim trailing whitespace
+        entry: python -m pre_commit_hooks.trailing_whitespace_fixer
+        language: python
+        additional_dependencies: ["pre-commit-hooks==5.0.0"]
+        types: [text]
       - id: end-of-file-fixer
+        name: fix end of files
+        entry: python -m pre_commit_hooks.end_of_file_fixer
+        language: python
+        additional_dependencies: ["pre-commit-hooks==5.0.0"]
+        types: [text]
       - id: check-yaml
+        name: check yaml
+        entry: python -m pre_commit_hooks.check_yaml
+        language: python
+        additional_dependencies: ["pre-commit-hooks==5.0.0"]
+        types: [yaml]
       - id: check-toml
+        name: check toml
+        entry: python -m pre_commit_hooks.check_toml
+        language: python
+        additional_dependencies: ["pre-commit-hooks==5.0.0"]
+        types: [toml]
       - id: check-added-large-files
-        args: ["--maxkb=1000"]
+        name: check for added large files
+        entry: python -m pre_commit_hooks.check_added_large_files --maxkb=1000
+        language: python
+        additional_dependencies: ["pre-commit-hooks==5.0.0"]
       - id: check-merge-conflict
+        name: check for merge conflicts
+        entry: python -m pre_commit_hooks.check_merge_conflict
+        language: python
+        additional_dependencies: ["pre-commit-hooks==5.0.0"]
+        types: [text]
       - id: detect-private-key
+        name: detect private key
+        entry: python -m pre_commit_hooks.detect_private_key
+        language: python
+        additional_dependencies: ["pre-commit-hooks==5.0.0"]
+        types: [text]
       - id: mixed-line-ending
+        name: mixed line ending
+        entry: python -m pre_commit_hooks.mixed_line_ending
+        language: python
+        additional_dependencies: ["pre-commit-hooks==5.0.0"]
+        types: [text]
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.8.4
     hooks:
