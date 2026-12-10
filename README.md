@@ -2,7 +2,7 @@
 
 # Duckomo: Realtime Lakehouse for the Hiwonder WonderDuck
 
-[![CI](https://github.com/SykamVenkata/wonderduck-realtime-lakehouse/actions/workflows/ci.yml/badge.svg)](https://github.com/SykamVenkata/wonderduck-realtime-lakehouse/actions/workflows/ci.yml) ![License: MIT](https://img.shields.io/badge/license-MIT-blue) ![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB) ![Spark 3.5](https://img.shields.io/badge/Spark-3.5-E25A1C) ![Delta Lake 3.2](https://img.shields.io/badge/Delta%20Lake-3.2-00ADD8) ![Kafka](https://img.shields.io/badge/Kafka-3.9-231F20)
+[![CI](https://github.com/SykamVenkata/wonderduck-realtime-lakehouse/actions/workflows/ci.yml/badge.svg)](https://github.com/SykamVenkata/wonderduck-realtime-lakehouse/actions/workflows/ci.yml) ![License: MIT (code)](https://img.shields.io/badge/license-MIT%20%28code%29-blue) ![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB) ![Spark 3.5](https://img.shields.io/badge/Spark-3.5-E25A1C) ![Delta Lake 3.2](https://img.shields.io/badge/Delta%20Lake-3.2-00ADD8) ![Kafka](https://img.shields.io/badge/Kafka-3.9-231F20)
 
 **Duckomo** is my Hiwonder WonderDuck, a small walking robot duck, and this repo is the realtime data platform built around it. Every frame the robot's control runtime produces (15 joints, servo temperatures and currents, IMU orientation, odometry, fall state) is captured at the edge, streamed through MQTT and Kafka, and modelled into a Bronze, Silver and Gold lakehouse with data quality checks and live alerts.
 
@@ -179,9 +179,7 @@ docs/        architecture, data contract, ADRs, runbook, roadmap
 
 ## Acknowledgements
 
-<a href="https://www.hiwonder.com"><img src="docs/assets/hiwonder-logo.jpg" alt="Hiwonder" width="200"></a>
-
-Robot, runtime and simulation by [Hiwonder](https://www.hiwonder.com), shared here with their permission and credit.
+Robot, runtime and simulation by [Hiwonder](https://www.hiwonder.com), credited here as Hiwonder asked.
 
 Duckomo is the name of my own Hiwonder WonderDuck. The robot, its runtime and its simulation are Hiwonder's work; this repo is an unofficial community data engineering project, not affiliated with or endorsed by Hiwonder.
 
@@ -190,4 +188,6 @@ Duckomo is the name of my own Hiwonder WonderDuck. The robot, its runtime and it
 
 ## License
 
-MIT
+The code in this repository is licensed under [MIT](LICENSE).
+
+Images and videos of the simulated WonderDuck, including `docs/assets/social-preview.png` and the Duckomo launch video, are rendered from Hiwonder's WonderDuck robot model (in places modified by me, such as Duckomo's headphones) and are shared under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). WonderDuck model © Hiwonder. The MIT license does not apply to them.
