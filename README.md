@@ -6,6 +6,8 @@
 
 **Duckomo** is my Hiwonder WonderDuck, a small walking robot duck, and this repo is the realtime data platform built around it. Every frame the robot's control runtime produces (15 joints, servo temperatures and currents, IMU orientation, odometry, fall state) is captured at the edge, streamed through MQTT and Kafka, and modelled into a Bronze, Silver and Gold lakehouse with data quality checks and live alerts.
 
+📬 **Follow the build:** weekly notes in [Duckumentation](https://www.linkedin.com/newsletters/7536956762021703681/), my LinkedIn newsletter.
+
 The pipeline runs locally with Docker, and the same edge publisher already streams live into **Microsoft Fabric** (Eventstream, Eventhouse and a Bronze lakehouse) with a config change only.
 
 > Built for the [Hiwonder WonderDuck](https://www.hiwonder.com/products/wonderduck) robot. Community project, not affiliated with or endorsed by Hiwonder. WonderDuck is a trademark of Hiwonder.
