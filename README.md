@@ -1,12 +1,14 @@
 ![Realtime Lakehouse for the Hiwonder WonderDuck: a walking robot duck streams live telemetry into a Bronze, Silver and Gold lakehouse. Unofficial community project.](docs/assets/social-preview.png)
 
-# Duckomo: Realtime Lakehouse for the Hiwonder WonderDuck
+# Duckomo™: Realtime Lakehouse for the Hiwonder WonderDuck
 
 [![CI](https://github.com/SykamVenkata/wonderduck-realtime-lakehouse/actions/workflows/ci.yml/badge.svg)](https://github.com/SykamVenkata/wonderduck-realtime-lakehouse/actions/workflows/ci.yml) ![License: MIT (code)](https://img.shields.io/badge/license-MIT%20%28code%29-blue) ![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB) ![Spark 3.5](https://img.shields.io/badge/Spark-3.5-E25A1C) ![Delta Lake 3.2](https://img.shields.io/badge/Delta%20Lake-3.2-00ADD8) ![Kafka](https://img.shields.io/badge/Kafka-3.9-231F20)
 
-**Duckomo** is my Hiwonder WonderDuck, a small walking robot duck, and this repo is the realtime data platform built around it. Every frame the robot's control runtime produces (15 joints, servo temperatures and currents, IMU orientation, odometry, fall state) is captured at the edge, streamed through MQTT and Kafka, and modelled into a Bronze, Silver and Gold lakehouse with data quality checks and live alerts.
+**Duckomo™** is my Hiwonder WonderDuck, a small walking robot duck, and this repo is the realtime data platform built around it. Every frame the robot's control runtime produces (15 joints, servo temperatures and currents, IMU orientation, odometry, fall state) is captured at the edge, streamed through MQTT and Kafka, and modelled into a Bronze, Silver and Gold lakehouse with data quality checks and live alerts.
 
-📬 **Follow the build:** weekly notes in [Duckumentation](https://www.linkedin.com/newsletters/7536956762021703681/), my LinkedIn newsletter.
+**Follow the build:** weekly notes in [Duckumentation](https://www.linkedin.com/newsletters/7536956762021703681/), my LinkedIn newsletter.
+
+**Links:** [Website](https://duckomo.com) · [YouTube](https://www.youtube.com/@theduckomo) · [X](https://x.com/theduckomo) · [Instagram](https://www.instagram.com/theduckomo/) · [TikTok](https://www.tiktok.com/@duckomo) · [Facebook](https://www.facebook.com/theduckomo) · [LinkedIn](https://www.linkedin.com/in/vnarendrasykam/)
 
 The pipeline runs locally with Docker, and the same edge publisher already streams live into **Microsoft Fabric** (Eventstream, Eventhouse and a Bronze lakehouse) with a config change only.
 
@@ -68,7 +70,7 @@ The Fabric workspaces follow a dev, test and prod layout promoted through a depl
 
 ## Digital twin
 
-While the physical duck is on its way, Duckomo learns in simulation. The walking policy is trained with Hiwonder's open source [wonderduck_rl](https://github.com/Hiwonder/wonderduck_rl) (MuJoCo Warp, PPO): 3,000 iterations on a laptop RTX 4070, exported to ONNX and replayed in the browser viewer. Next step: a twin publisher that turns the simulated duck's joints, IMU and fall state into `robot.state` frames, so the trained gait itself feeds the lakehouse.
+While the physical duck is on its way, Duckomo™ learns in simulation. The walking policy is trained with Hiwonder's open source [wonderduck_rl](https://github.com/Hiwonder/wonderduck_rl) (MuJoCo Warp, PPO): 3,000 iterations on a laptop RTX 4070, exported to ONNX and replayed in the browser viewer. Next step: a twin publisher that turns the simulated duck's joints, IMU and fall state into `robot.state` frames, so the trained gait itself feeds the lakehouse.
 
 ## Documentation
 
@@ -183,7 +185,7 @@ docs/        architecture, data contract, ADRs, runbook, roadmap
 
 Robot, runtime and simulation by [Hiwonder](https://www.hiwonder.com), credited here as Hiwonder asked.
 
-Duckomo is the name of my own Hiwonder WonderDuck. The robot, its runtime and its simulation are Hiwonder's work; this repo is an unofficial community data engineering project, not affiliated with or endorsed by Hiwonder.
+Duckomo™ is the name of my own Hiwonder WonderDuck. The robot, its runtime and its simulation are Hiwonder's work; this repo is an unofficial community data engineering project, not affiliated with or endorsed by Hiwonder.
 
 * Native telemetry format: Hiwonder's open source WonderDuck runtime ([Hiwonder/wonderduck](https://github.com/Hiwonder/wonderduck), Apache-2.0). This repo contains no code from it.
 * Simulation and policy training: [Hiwonder/wonderduck_rl](https://github.com/Hiwonder/wonderduck_rl). Its code is Apache-2.0 and the WonderDuck robot model and meshes are CC BY-NC-SA 4.0 by Hiwonder. Images and videos of the simulated duck in this project are shared non commercially with credit to Hiwonder, under the same license. This repo does not redistribute the model or meshes.
@@ -192,4 +194,4 @@ Duckomo is the name of my own Hiwonder WonderDuck. The robot, its runtime and it
 
 The code in this repository is licensed under [MIT](LICENSE).
 
-Images and videos of the simulated WonderDuck, including `docs/assets/social-preview.png` and the Duckomo launch video, are rendered from Hiwonder's WonderDuck robot model (in places modified by me, such as Duckomo's headphones) and are shared under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). WonderDuck model © Hiwonder. The MIT license does not apply to them.
+Images and videos of the simulated WonderDuck, including `docs/assets/social-preview.png` and the Duckomo™ launch video, are rendered from Hiwonder's WonderDuck robot model (in places modified by me, such as Duckomo™'s headphones) and are shared under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). WonderDuck model © Hiwonder. The MIT license does not apply to them.
